@@ -1,0 +1,16 @@
+{
+  "name": "FATE Roller",
+  "version": "0.1.0",
+  "manifest_version": 1,
+  "author": "FATE Roller",
+  "description": "Testes de FATE Básico a partir da ficha do personagem, com histórico compartilhado da sala.",
+  "icon": "/icon.svg",
+  "action": {
+    "title": "FATE Roller",
+    "icon": "/icon.svg",
+    "popover": "/",
+    "height": 640,
+    "width": 380
+  },
+  "background_url": "/background.html"
+}
