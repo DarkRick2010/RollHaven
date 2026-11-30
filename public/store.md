@@ -59,7 +59,7 @@ Every player who wants to use RollHaven needs the extension enabled in the room.
 
 ## Privacy and sync
 
-- Sheets, history and settings are stored in your browser (IndexedDB), separately for each Owlbear account. RollHaven has no backend, no analytics, and makes no requests to other sites.
+- Sheets, history and settings are stored in your browser (IndexedDB), separately for each Owlbear account. RollHaven does not operate its own backend or use analytics. Room sharing and synchronization use Owlbear Rodeo's APIs.
 - **Rolls are public to the room:** the player and character names, the skill and its level, the die, the modifier, the target and the result are sent to everyone. The sheet itself is never sent with a roll.
 - The GM's copies of shared sheets stay in the GM's browser while they are GM in that room. They are removed when the player stops sharing, or after 60 days without contact, unless the GM still has changes that were not delivered.
 - Clearing the site data in your browser deletes your sheets and that browser's keys. Keep JSON backups of the sheets you care about.
