@@ -4,3 +4,32 @@ dist
 
 # Fichas reais: material de teste local, nunca no repositório
 *.pdf
+
+# Configuração local do editor/assistente (não faz parte do projeto)
+.claude/
+.vscode/
+.idea/
+*.local
+
+# Variáveis de ambiente e credenciais (o projeto não usa nenhuma; nunca devem entrar)
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*.json
+
+# Builds e caches temporários
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Arquivos do sistema
+.DS_Store
+Thumbs.db
+desktop.ini

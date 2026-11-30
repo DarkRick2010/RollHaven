@@ -1,14 +1,14 @@
 @echo off
-rem FATE Roller - inicia o servidor local de desenvolvimento (Vite) com verificacoes.
+rem RollHaven - inicia o servidor local de desenvolvimento (Vite) com verificacoes.
 rem Mensagens sem acentos de proposito: o console do Windows nem sempre usa UTF-8.
 setlocal
-title FATE Roller - servidor local
+title RollHaven - servidor local
 cd /d "%~dp0"
 set "PORT=5173"
 set "URL=http://localhost:%PORT%"
 
 echo ==================================================
-echo   FATE Roller - servidor local de desenvolvimento
+echo   RollHaven - servidor local de desenvolvimento
 echo ==================================================
 echo.
 
@@ -40,13 +40,13 @@ echo [ok]   Node.js %NODEV%
 rem --- 2. Porta 5173 ----------------------------------------------------------
 netstat -ano | findstr /r /c:":%PORT% .*LISTENING" >nul
 if errorlevel 1 goto :porta_livre
-curl -s --max-time 3 "%URL%/manifest.json" | findstr /c:"FATE Roller" >nul
+curl -s --max-time 3 "%URL%/manifest.json" | findstr /c:"RollHaven" >nul
 if errorlevel 1 (
   echo [ERRO] A porta %PORT% esta ocupada por outro programa:
   netstat -ano | findstr /r /c:":%PORT% .*LISTENING"
   echo        O numero na ultima coluna e o PID. Feche esse programa e tente de novo.
 ) else (
-  echo [ok]   O FATE Roller ja esta rodando em %URL%
+  echo [ok]   O RollHaven ja esta rodando em %URL%
   echo        Nao vou abrir outra instancia. Use a janela do servidor que ja esta aberta.
   echo        Manifesto para o Owlbear: %URL%/manifest.json
 )

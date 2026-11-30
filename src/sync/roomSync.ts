@@ -1,6 +1,7 @@
 // Room synchronization, independent of the Owlbear SDK so it can run against several clients in tests.
 // Real time: broadcast. Late joiners / reconnects: each player's metadata snapshot (D17–D25).
 import { addRoomRolls, listRoomRolls, type RoomRoll } from "./roomHistory";
+import { PendingByConnection } from "./identity";
 import {
   encodeRollMessage, parseRollMessage, parseSnapshot, RateLimiter, SNAPSHOT_KEY, SNAPSHOT_SIZE, toSharedRoll,
   type LocalRoll, type RollMessage, type SharedRoll,
@@ -51,7 +52,16 @@ export function createRoomSync(bus: RoomBus, opts: RoomSyncOptions = {}) {
   // Serialize writes so concurrent sources (broadcast + party change) don't interleave.
   let queue: Promise<unknown> = Promise.resolve();
 
+  // Ids already stored for this room (by this page or seen as already present). Repeated party changes
+  // re-deliver the same snapshots; without this, each one re-ran a full IndexedDB ingest and the
+  // serialized queue delayed later work — including, before Phase 6.1, the outgoing broadcast.
+  const known = new Set<string>();
+  let self: Member | null = null;
+  /** Rolls whose sender the party does not list yet (never stored with a self-declared identity). */
+  const unidentified = new PendingByConnection<SharedRoll>();
+
   const store = (rolls: RoomRoll[]) => {
+    for (const r of rolls) known.add(r.id);
     const p = queue.then(() => addRoomRolls(rolls)).then((added) => {
       if (added.length) opts.onNew?.(added);
       opts.onStored?.();
@@ -61,12 +71,16 @@ export function createRoomSync(bus: RoomBus, opts: RoomSyncOptions = {}) {
     return p;
   };
 
-  /** Identity comes from Owlbear (party), not from the message. */
-  const withIdentity = (roll: SharedRoll, member: Member | undefined): RoomRoll => ({
+  /**
+   * Identity comes from Owlbear (party), never from the message. The sender's clock is capped at the
+   * receive time: a roll dated in the future can neither stay on top nor push real rolls out.
+   */
+  const withIdentity = (roll: SharedRoll, member: Member): RoomRoll => ({
     ...roll,
-    playerId: member?.id ?? roll.playerId,
-    playerName: member?.name ?? roll.playerName,
-    color: member?.color ?? null,
+    at: Math.min(roll.at, now()),
+    playerId: member.id,
+    playerName: member.name,
+    color: member.color,
     roomId: bus.roomId,
     receivedAt: now(),
   });
@@ -75,12 +89,16 @@ export function createRoomSync(bus: RoomBus, opts: RoomSyncOptions = {}) {
     party.clear();
     for (const m of members) party.set(m.connectionId, m);
     limiter.forget(party.keys());
+    // Senders identified now: their waiting rolls are stored with Owlbear's identity.
+    const ready = members.flatMap((m) => unidentified.take(m.connectionId, now()).map((r) => withIdentity(r, m)));
+    const fresh = ready.filter((r) => !known.has(r.id));
+    if (fresh.length) void store(fresh);
   }
 
   function ingestMembers(members: Member[]) {
     const rolls: RoomRoll[] = [];
     for (const m of members) {
-      for (const r of parseSnapshot(m.metadata[SNAPSHOT_KEY], now())) rolls.push(withIdentity(r, m));
+      for (const r of parseSnapshot(m.metadata[SNAPSHOT_KEY], now())) if (!known.has(r.id)) rolls.push(withIdentity(r, m));
     }
     return rolls.length ? store(rolls) : Promise.resolve([]);
   }
@@ -93,7 +111,12 @@ export function createRoomSync(bus: RoomBus, opts: RoomSyncOptions = {}) {
     } catch (e) {
       return opts.onReject?.(String((e as Error).message));
     }
-    await store([withIdentity(roll, party.get(connectionId))]);
+    const member = party.get(connectionId);
+    if (!member) {
+      if (!unidentified.add(connectionId, roll, now())) opts.onReject?.(`remetente não identificado: ${connectionId}`);
+      return;
+    }
+    await store([withIdentity(roll, member)]);
   }
 
   async function publishSnapshot(selfId: string) {
@@ -104,7 +127,8 @@ export function createRoomSync(bus: RoomBus, opts: RoomSyncOptions = {}) {
 
   return {
     async start() {
-      const self = await bus.getSelf();
+      self = await bus.getSelf();
+      for (const r of await listRoomRolls(bus.roomId)) known.add(r.id);
       setParty(await bus.getParty());
       unsubs.push(bus.onMessage((data, connectionId) => void receive(data, connectionId)));
       unsubs.push(
@@ -114,7 +138,7 @@ export function createRoomSync(bus: RoomBus, opts: RoomSyncOptions = {}) {
         }),
       );
       // Recover: what others still have in their snapshots, plus our own (reconnect from another device).
-      await ingestMembers([...party.values(), self]);
+      await ingestMembers([...party.values(), self!]);
     },
 
     stop() {
@@ -126,12 +150,16 @@ export function createRoomSync(bus: RoomBus, opts: RoomSyncOptions = {}) {
      * Sender throttling happens before rolling (useRolls), so a roll is never made and then dropped.
      */
     async publish(local: LocalRoll): Promise<RoomRoll | null> {
-      const self = await bus.getSelf();
-      const shared = toSharedRoll(local, { id: self.id, name: self.name });
-      const [stored] = await store([withIdentity(shared, self)]);
-      await bus.send(encodeRollMessage(shared));
-      await publishSnapshot(self.id);
-      return stored ?? null;
+      const me = self ?? (self = await bus.getSelf());
+      const shared = toSharedRoll(local, { id: me.id, name: me.name });
+      // Real time first: the broadcast never waits for storage or for round trips to Owlbear.
+      const sent = bus.send(encodeRollMessage(shared));
+      const stored = store([withIdentity(shared, me)]);
+      void bus.getSelf().then((s) => (self = s), () => {}); // refresh name/color for the next roll
+      await sent;
+      const [record] = await stored;
+      await publishSnapshot(me.id);
+      return record ?? null;
     },
 
     /** Exposed for tests: process a message as if it came from the network. */

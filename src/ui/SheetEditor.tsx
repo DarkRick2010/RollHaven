@@ -1,6 +1,6 @@
 import { useRef, useState } from "preact/hooks";
 import { LADDER, formatRating } from "../sheet/ladder";
-import { blockingProblem, cleanSheet, sheetWarnings, type Sheet, type Skill } from "../sheet/model";
+import { blockingProblem, cleanSheet, parseStunts, sheetWarnings, stuntsToText, type Sheet, type Skill } from "../sheet/model";
 import type { OpenedPdf } from "../pdf/readPdf";
 
 export interface ImportReview {
@@ -22,6 +22,8 @@ const SKILL_LEVELS = LADDER.filter((r) => r.value >= 1);
 
 export function SheetEditor({ initial, review, onCancel, onConfirm }: Props) {
   const [draft, setDraft] = useState<Sheet>(initial);
+  // Edited as text and parsed on blur/confirm, so typing a blank line doesn't split mid-word.
+  const [stuntsText, setStuntsText] = useState(() => stuntsToText(initial.stunts));
   const set = <K extends keyof Sheet>(key: K, value: Sheet[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const setSkill = (i: number, patch: Partial<Skill>) =>
     set("skills", draft.skills.map((s, j) => (j === i ? { ...s, ...patch } : s)));
@@ -85,7 +87,12 @@ export function SheetEditor({ initial, review, onCancel, onConfirm }: Props) {
       </section>
 
       <section class="card form">
-        <label>Façanhas<textarea rows={4} value={draft.stunts} onInput={(e) => set("stunts", e.currentTarget.value)} /></label>
+        <label>
+          Façanhas
+          <textarea rows={4} value={stuntsText} onInput={(e) => setStuntsText(e.currentTarget.value)}
+            onBlur={() => set("stunts", parseStunts(stuntsText))} />
+          <span class="small muted">Uma por parágrafo, no formato "Nome - descrição".</span>
+        </label>
         <label>Extras<textarea rows={2} value={draft.extras} onInput={(e) => set("extras", e.currentTarget.value)} /></label>
         <label>Descrição<textarea rows={2} value={draft.description} onInput={(e) => set("description", e.currentTarget.value)} /></label>
       </section>
@@ -98,7 +105,7 @@ export function SheetEditor({ initial, review, onCancel, onConfirm }: Props) {
 
       <div class="actions sticky">
         <button class="ghost" onClick={onCancel}>Cancelar</button>
-        <button class="primary" disabled={!!blocking} title={blocking ?? ""} onClick={() => onConfirm(cleanSheet(draft))}>
+        <button class="primary" disabled={!!blocking} title={blocking ?? ""} onClick={() => onConfirm(cleanSheet({ ...draft, stunts: parseStunts(stuntsText) }))}>
           {blocking ?? "Confirmar ficha"}
         </button>
       </div>

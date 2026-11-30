@@ -1,7 +1,8 @@
 {
-  "name": "fate-roller",
+  "name": "rollhaven",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +12,10 @@
   },
   "dependencies": {
     "@owlbear-rodeo/sdk": "^3.1.0",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm-strikethrough": "^2.0.1",
+    "mdast-util-to-string": "^4.0.0",
+    "micromark-extension-gfm-strikethrough": "^2.1.0",
     "pdfjs-dist": "^6.5.438",
     "preact": "^11.2.0"
   },

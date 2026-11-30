@@ -1,16 +1,26 @@
 {
-  "name": "FATE Roller",
+  "name": "RollHaven",
   "version": "0.1.0",
   "manifest_version": 1,
-  "author": "FATE Roller",
-  "description": "Testes de FATE Básico a partir da ficha do personagem, com histórico compartilhado da sala.",
+  "author": "RollHaven",
+  "description": "Extensão para Owlbear Rodeo com fichas de personagem, rolagens de dados, gestão de personagens e sincronização de campanha.",
   "icon": "/icon.svg",
   "action": {
-    "title": "FATE Roller",
+    "title": "RollHaven",
     "icon": "/icon.svg",
     "popover": "/",
     "height": 640,
     "width": 380
   },
-  "background_url": "/background.html"
+  "background_url": "/background.html",
+  "permissions": [
+    {
+      "name": "autoplay",
+      "reason": "Tocar os sons dos dados e dos resultados nas notificações de rolagem, quando o jogador ativa os sons."
+    },
+    {
+      "name": "clipboard-write",
+      "reason": "Copiar o backup JSON de uma ficha para a área de transferência quando o jogador pede."
+    }
+  ]
 }

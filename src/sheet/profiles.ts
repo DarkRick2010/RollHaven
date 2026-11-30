@@ -1,7 +1,7 @@
 // Turns PDF form fields into a Sheet. Each sheet template is a declarative profile;
 // supporting a new template means adding a profile, not changing the parser.
 import { LADDER, ladderValue, normalize } from "./ladder";
-import { emptySheet, sortSkills, type Sheet } from "./model";
+import { emptySheet, parseStunts, sortSkills, type Sheet } from "./model";
 
 /** Field name → text value, as read from the PDF form. */
 export type PdfFields = Map<string, string>;
@@ -88,7 +88,10 @@ export function importFields(fields: PdfFields, fileName?: string, profiles = PR
     const value = rawValue.trim();
     const textKey = textByName.get(name);
     if (textKey) {
-      if (value) sheet[textKey] = value;
+      if (value) {
+        if (textKey === "stunts") sheet.stunts = parseStunts(value);
+        else sheet[textKey] = value;
+      }
       continue;
     }
     const aspect = profile.aspect.exec(name);

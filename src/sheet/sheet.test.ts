@@ -5,7 +5,7 @@ import { formatRating, ladderLabel, ladderValue } from "./ladder";
 import { blockingProblem, cleanSheet, emptySheet, sheetWarnings, type Sheet } from "./model";
 import { detectProfile, importFields, type SheetProfile } from "./profiles";
 import { exportSheetJson, parseSheetJson, SheetJsonError } from "./json";
-import { deleteSheet, getActiveSheetId, getSheet, listSheets, saveSheet, setActiveSheetId } from "./store";
+import { deleteSheet, getActiveSheetId, getSheet, listSheets, saveSheet, setActiveSheetId, SheetConflictError } from "./store";
 
 const fields = (o: Record<string, string>) => new Map(Object.entries(o));
 
@@ -142,7 +142,7 @@ describe("validação da ficha", () => {
 describe("backup JSON", () => {
   const original: Sheet = {
     ...emptySheet(), name: "Ailin", highConcept: "conceito", aspects: ["a"],
-    skills: [{ name: "Vontade", rating: 4 }], stunts: "façanha",
+    skills: [{ name: "Vontade", rating: 4 }], stunts: [{ name: "Brecha", text: "façanha" }],
   };
 
   it("exporta e importa a mesma ficha", () => {
@@ -178,11 +178,14 @@ describe("persistência das fichas (IndexedDB)", () => {
   it("salva, lista, atualiza, define ativa e exclui", async () => {
     const a = { ...emptySheet(), name: "Bruna" };
     const b = { ...emptySheet(), name: "Ailin" };
-    await saveSheet(a);
+    const savedA = await saveSheet(a);
     await saveSheet(b);
     expect((await listSheets()).map((s) => s.name)).toEqual(["Ailin", "Bruna"]);
 
-    await saveSheet({ ...a, name: "Bruna II" });
+    // Updating must start from the stored revision; a stale copy is refused (conflict check).
+    await saveSheet({ ...savedA, name: "Bruna II" });
+    expect((await getSheet(a.id))?.name).toBe("Bruna II");
+    await expect(saveSheet({ ...a, name: "cópia velha" })).rejects.toBeInstanceOf(SheetConflictError);
     expect((await getSheet(a.id))?.name).toBe("Bruna II");
     expect(await listSheets()).toHaveLength(2);
 

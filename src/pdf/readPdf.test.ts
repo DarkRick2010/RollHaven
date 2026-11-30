@@ -101,7 +101,9 @@ describe("ficha completa de FATE Básico (dados fictícios)", () => {
     expect(sheet.trouble).toMatch(/^Promessas demais/);
     expect(sheet.aspects).toHaveLength(3);
     expect(sheet.aspects[0]).toMatch(/^Bússola herdada/);
-    expect(sheet.stunts).toMatch(/^Leitura do terreno/);
+    // Três façanhas em parágrafos "Nome - descrição" viram uma lista.
+    expect(sheet.stunts.map((s) => s.name)).toEqual(["Leitura do terreno", "Palavra empenhada", "Mão leve"]);
+    expect(sheet.stunts[0]!.text).toMatch(/^\+2 em Conhecimentos/);
     expect(unrecognized).toEqual([]);
     expect(warnings).toEqual([]);
   });

@@ -1,0 +1,25 @@
+RollHaven — sound credits
+
+Dice recordings (hit-1..5.mp3, settle-1..2.mp3)
+  From: "2 dice roll (29 throws)" by "RPG" (OpenGameArt user)
+  Source: https://opengameart.org/content/2-dice-roll-29-throws  (file "Dice sound.7z", 29 WAV recordings)
+  License: Creative Commons Zero (CC0 1.0), public domain dedication, as stated on the source page —
+           http://creativecommons.org/publicdomain/zero/1.0/
+  Attribution is not required by CC0; credited here anyway.
+
+  Each file here is ONE contact cut out of a full roll (the source rolls two dice; the extension shows one):
+    hit-1.mp3     <- dice-21.wav  0.132–0.221 s
+    hit-2.mp3     <- dice-20.wav  0.113–0.231 s
+    hit-3.mp3     <- dice-19.wav  0.173–0.287 s
+    hit-4.mp3     <- dice-24.wav  0.058–0.166 s
+    hit-5.mp3     <- dice-16.wav  0.876–0.950 s   (contact with a short edge chatter)
+    settle-1.mp3  <- dice-9.wav   0.748–1.105 s   (last contacts before rest)
+    settle-2.mp3  <- dice-25.wav  0.680–1.032 s   (last contacts before rest)
+  Changes (allowed by CC0): cut, 1.5 ms fade-in / 25–40 ms fade-out, peak-normalized
+  (hits −3 dBFS, settles −6 dBFS), encoded as MP3 128 kbps / 44.1 kHz mono with ffmpeg.
+
+Result sounds (fail, tie, success, success with style) and the throw "whoosh"
+  Original, synthesized at runtime with the Web Audio API (src/fx/sound.ts). No files.
+
+Previous version (no longer shipped): Kenney "Casino Audio" (CC0) — replaced because those
+recordings are low thuds (spectral centroid 250–600 Hz), not hard dice on a hard table.

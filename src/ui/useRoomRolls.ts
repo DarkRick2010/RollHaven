@@ -33,7 +33,7 @@ export function useRoomRolls(session: Session | null) {
       };
       instance = createRoomSync(obrBus(), {
         onStored: () => void refresh(),
-        onReject: (reason) => console.warn("[FATE Roller] rolagem recusada:", reason),
+        onReject: (reason) => console.warn("[RollHaven] rolagem recusada:", reason),
       });
       sync.current = instance;
       await instance.start();

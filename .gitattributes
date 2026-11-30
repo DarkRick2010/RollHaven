@@ -1,0 +1,23 @@
+# Text files are stored with LF and checked out with LF on every system (also on Windows).
+* text=auto eol=lf
+
+# Windows batch scripts need CRLF to run reliably (labels/goto).
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary assets: never converted.
+*.woff2 binary
+*.woff binary
+*.ttf binary
+*.otf binary
+*.mp3 binary
+*.wav binary
+*.ogg binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.zip binary

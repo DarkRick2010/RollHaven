@@ -19,7 +19,7 @@ class Network {
   private others(c: Conn) {
     return [...this.conns.values()].filter((o) => o.room === c.room && o !== c);
   }
-  private notifyParty(room: string) {
+  notifyParty(room: string) {
     for (const c of this.conns.values()) {
       if (c.room !== room) continue;
       const party = this.others(c).map((o) => structuredClone(o.member));
@@ -353,5 +353,75 @@ describe("persistência e retenção", () => {
     expect(snap).toHaveLength(10);
     expect(Object.keys(snap[0]!)).not.toContain("roomId");
     expect(Object.keys(snap[0]!)).not.toContain("color");
+  });
+});
+
+describe("identidade não verificada (auditoria, rodada 2)", () => {
+  /** A connection that sends before Owlbear's party lists it, then (optionally) appears in the party. */
+  function ghost(net: Network, room: string, user: { id: string; name: string; color: string }) {
+    const connectionId = `ghost-${crypto.randomUUID()}`;
+    return {
+      connectionId,
+      appear() {
+        net.conns.set(connectionId, { member: { ...user, connectionId, metadata: {} }, room, onMsg: new Set(), onParty: new Set() });
+        net.notifyParty(room);
+      },
+    };
+  }
+  const msg = (r: ReturnType<typeof roll>, claimed: { id: string; name: string }) => encodeRollMessage(toSharedRoll(r, claimed));
+
+  it("rolagem de remetente ainda não identificado espera e é gravada com a identidade do Owlbear, nunca a da mensagem", async () => {
+    const net = new Network();
+    const b = await connect(await browser(), net, "sala-id", P1);
+    const g = ghost(net, "sala-id", { id: "user-real", name: "Quem enviou", color: "#123456" });
+    await b.sync.receive(msg(roll("Ailin", 1), GM), g.connectionId); // claims to be the GM
+    await settle();
+    expect(await b.sync.list()).toEqual([]); // not stored with an unverified identity
+    g.appear();
+    await settle();
+    const [stored] = await b.sync.list();
+    expect(stored).toMatchObject({ playerId: "user-real", playerName: "Quem enviou", color: "#123456" });
+    expect(JSON.stringify(await b.sync.list())).not.toContain("user-gm");
+  });
+
+  it("se o Owlbear não identificar o remetente a tempo, a rolagem é descartada", async () => {
+    const net = new Network();
+    let t = Date.now();
+    const b = await browser();
+    const bus = net.join("sala-ttl", P1);
+    const sync = b.sync.createRoomSync(bus, { now: () => t });
+    await sync.start();
+    const g = ghost(net, "sala-ttl", { id: "user-late", name: "Atrasado", color: "#111111" });
+    await sync.receive(msg(roll("Ailin", 0), GM), g.connectionId);
+    t += 11_000; // more than the 10 s wait
+    g.appear();
+    await settle();
+    expect(await sync.list()).toEqual([]);
+  });
+
+  it("inundação de remetente desconhecido não cresce sem limite (só as 5 mais novas esperam)", async () => {
+    const net = new Network();
+    const b = await connect(await browser(), net, "sala-flood", P1);
+    const g = ghost(net, "sala-flood", { id: "user-flood", name: "Flood", color: "#222222" });
+    for (let i = 0; i < 15; i++) await b.sync.receive(msg(roll(`R${i}`, 0), GM), g.connectionId);
+    g.appear();
+    await settle();
+    const names = (await b.sync.list()).map((r) => r.characterName).sort();
+    expect(names).toEqual(["R10", "R11", "R12", "R13", "R14"]);
+  });
+
+  it("horário no futuro é limitado ao recebimento: não fica no topo nem empurra o histórico real", async () => {
+    const net = new Network();
+    const a = await connect(await browser(), net, "sala-fut", GM);
+    const b = await connect(await browser(), net, "sala-fut", P1);
+    await a.sync.publish(roll("Legítima", 1));
+    await settle();
+    const future = { ...roll("Do futuro", 0), at: Date.now() + 9 * 60_000 }; // accepted (≤10 min skew)
+    net.inject(a.bus.connectionId, encodeRollMessage(toSharedRoll(future, GM)));
+    await settle();
+    const list = await b.sync.list();
+    const f = list.find((r) => r.characterName === "Do futuro")!;
+    expect(f.at).toBeLessThanOrEqual(f.receivedAt);
+    expect(f.at).toBeLessThan(future.at);
   });
 });
